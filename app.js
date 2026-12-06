@@ -343,16 +343,20 @@ function drawRun() {
       <div class="shh"><h3 style="margin:0">Navigation</h3><button class="shx" onclick="closeSheet()" aria-label="Fermer">✕</button></div>
       <div class="shb">${gridHTML}</div></div></div>`;
   }
+  const old = $('.runv'), keep = old && old.dataset.q === String(qid) ? old.scrollTop : 0;
   app(body); paintTimer(); fitRun();
+  const nv = $('.runv'); if (nv) { nv.dataset.q = qid; nv.scrollTop = keep; }
 }
 function openSheet(k) { SHEET = k; drawRun(); }
 function closeSheet() { SHEET = null; drawRun(); }
-/* Ajuste la taille du texte pour que la question et ses options tiennent dans l'écran */
+/* Taille du texte dynamique : la plus grande taille (21 px max) qui fait tenir question, options et réponse dans l'écran ;
+   si même 15 px ne suffit pas (question longue), on garde 15 px et l'écran défile */
 function fitRun() {
   const el = $('#rq'); if (!el) return;
-  let f = innerWidth < 600 ? 16 : 17;
+  const wide = innerWidth >= 900, box = wide ? el : el.closest('.runv');
+  let f = wide ? 17 : 21; const min = wide ? 12.5 : 15;
   el.style.fontSize = f + 'px';
-  while (el.scrollHeight > el.clientHeight + 1 && f > 12.5) { f -= 0.5; el.style.fontSize = f + 'px'; }
+  while (box.scrollHeight > box.clientHeight + 1 && f > min) { f -= 0.5; el.style.fontSize = f + 'px'; }
 }
 window.addEventListener('resize', () => { if (RUN && route().name === 'run') fitRun(); });
 document.addEventListener('keydown', e => {

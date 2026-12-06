@@ -92,12 +92,12 @@ details summary{cursor:pointer;color:var(--blue);font-size:14px;margin:6px 0}
 /* ---------- écran de question : tout tient dans l'écran ---------- */
 .runv{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-width:1180px;margin:0 auto;
   padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
-.rh{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--tx2);min-height:34px}
+.rh{display:flex;align-items:center;gap:10px;font-size:14px;color:#c9d3e6;min-height:40px;background:var(--card2);border:1px solid var(--line2);border-radius:12px;padding:4px 10px 4px 6px}
 .rh .rt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rh .rq-n{color:var(--tx);font-weight:600;white-space:nowrap}
 .rh .rqt{white-space:nowrap;font-variant-numeric:tabular-nums}
-.rpause{background:none;border:1px solid var(--line2);color:var(--tx2);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
-.runv .bar{margin:4px 0 8px;flex:none}
+.rpause{background:var(--bg);border:1px solid #4a5d88;color:var(--tx);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.runv .bar{height:6px;background:var(--line2);margin:6px 0 8px;flex:none}
 .rbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
 .rq{flex:1;min-height:0;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.9em 1em .5em;font-size:16px}
 .rq .stem{font-size:1.06em;margin:0 0 .8em;line-height:1.45}
@@ -124,6 +124,15 @@ details summary{cursor:pointer;color:var(--blue);font-size:14px;margin:6px 0}
 .shf{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
 .shf .grow{flex:1}
 @media (max-width:420px){.rans .sq{width:38px;height:38px;font-size:27px}.navb{width:36px;min-height:38px}.nomob{display:none}.rh{gap:7px}}
+/* Téléphone / tablette en portrait : la carte prend la taille de son contenu, l'écran défile si besoin,
+   l'en-tête reste en haut et la zone de réponse reste accessible en bas */
+@media (max-width:899px){
+  .runv{overflow-y:auto;-webkit-overflow-scrolling:touch;display:block}
+  .runv .rh{position:sticky;top:0;z-index:2;box-shadow:0 -12px 0 var(--bg)}
+  .rbody{display:block}
+  .rq{overflow:visible;padding:.9em 1em .45em}
+  .rside{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:8px 0 2px;margin-top:2px}
+}
 /* PC / tablette en paysage : deux colonnes */
 @media (min-width:900px){
   .rbody{flex-direction:row;gap:14px}

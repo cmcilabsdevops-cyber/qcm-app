@@ -640,6 +640,17 @@ function viewHist() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (RUN) setKV('run', RUN); saveKV(); sync(); } else { sync(); } });
 window.addEventListener('online', () => sync());
 setInterval(() => sync(), 60000);
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+// Mise à jour automatique : vérifie une nouvelle version à chaque retour au premier plan,
+// puis recharge la page dès qu'elle est installée (sauf pendant une séance : rechargée à la prochaine ouverture)
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  let hadSW = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => { }); });
+  }).catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadSW && !RUN) { if (S.sess) saveKV(); location.reload(); }
+    hadSW = true;
+  });
+}
 render();
 if (S.sess) { sync(); loadBank().then(ch => { if (ch) render(); }).catch(() => { }); }

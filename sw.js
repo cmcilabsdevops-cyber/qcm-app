@@ -1,5 +1,5 @@
-const CACHE = 'qcm-20261206224143';
-const FILES = ['./', 'index.html', 'app.css?v=20261206224143', 'app.js?v=20261206224143', 'manifest.webmanifest',
+const CACHE = 'qcm-20261206225948';
+const FILES = ['./', 'index.html', 'app.css?v=20261206225948', 'app.js?v=20261206225948', 'manifest.webmanifest',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

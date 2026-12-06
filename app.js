@@ -140,7 +140,7 @@ function level(net, n) {
   if (n < 3) return 'n';
   return net < 40 ? 'r' : net < 60 ? 'c' : net < 80 ? 'a' : 'b';
 }
-// Score net par thème officiel (1..12). weighted : pondère les réponses récentes (demi-vie 10 jours)
+// Score net par thème (1..12, numérotation des cours). weighted : pondère les réponses récentes (demi-vie 10 jours)
 function themeStats(ans, weighted) {
   const now = Date.now(), T = {};
   for (let i = 1; i <= 12; i++) T[i] = { n: 0, good: 0, bad: 0, blank: 0, w: 0, wnet: 0 };
@@ -417,11 +417,11 @@ function correctionHTML(q, ch) {
       <div class="o">${esc(optText(q, L))}</div>${w ? `<div class="w">${esc(w)}</div>` : ''}</div>`;
   }).join('');
   const c = S.bank.meta.cours[q.th];
-  return items + `<p class="tiny" style="color:var(--blue);margin:6px 0 0">Cours ${esc(q.th.replace('T0', 'T'))} : ${esc(c)}${x.ref ? ', ' + esc(x.ref) : ''} · thème officiel n° ${q.off}</p>`;
+  return items + `<p class="tiny" style="color:var(--blue);margin:6px 0 0">Cours ${esc(q.th.replace('T0', 'T'))} : ${esc(c)}${x.ref ? ', ' + esc(x.ref) : ''}</p>`;
 }
 
 /* ---------- révision ---------- */
-let REVF = LS.get('revf', { th: '', ty: '', src: 'all', n: 20 });
+let REVF = LS.get('revf2', { th: '', ty: '', src: 'all', n: 20 });
 function viewRevSetup() {
   const M = S.bank.meta, st = srsState();
   const due = Object.values(st).filter(s => s.due).length, wrong = Object.values(st).filter(s => s.wrong).length;
@@ -445,7 +445,7 @@ function viewRevSetup() {
   $('#rsrc').value = REVF.src;
 }
 function startRev() {
-  REVF = { th: $('#rth').value, ty: $('#rty').value, src: $('#rsrc').value, n: +$('#rn').value }; LS.set('revf', REVF);
+  REVF = { th: $('#rth').value, ty: $('#rty').value, src: $('#rsrc').value, n: +$('#rn').value }; LS.set('revf2', REVF);
   const st = srsState();
   let pool = S.bank.q.filter(q => (!REVF.th || q.off == REVF.th) && (!REVF.ty || q.ty === REVF.ty));
   if (REVF.src === 'due') pool = pool.filter(q => st[q.id] && st[q.id].due);
@@ -509,7 +509,7 @@ function prioritiesHTML(T) {
   return `<div class="card"><h2>Thèmes à travailler en priorité</h2><ol style="margin:0;padding-left:22px;line-height:1.7">${pr.map(([k]) => `<li>${esc(names[k])}</li>`).join('')}</ol>
     <button class="btn sm" style="margin-top:10px" onclick="revTheme(${pr[0][0]})">Réviser le thème ${pr[0][0]} maintenant</button></div>`;
 }
-function revTheme(n) { REVF = { th: String(n), ty: '', src: 'all', n: 20 }; LS.set('revf', REVF); go('rev'); }
+function revTheme(n) { REVF = { th: String(n), ty: '', src: 'all', n: 20 }; LS.set('revf2', REVF); go('rev'); }
 function releveHTML(T, subtitle, compare) {
   const series = [];
   if (compare) series.push({ v: [...Array(12)].map((_, i) => Math.max(0, compare[i + 1].net)), c: '#9aa7c0', fo: 0, dash: true });

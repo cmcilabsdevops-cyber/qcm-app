@@ -88,5 +88,51 @@ table.t td{padding:7px 4px;border-bottom:1px solid var(--line)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
 svg text{font-family:inherit}
 details summary{cursor:pointer;color:var(--blue);font-size:14px;margin:6px 0}
+
+/* ---------- écran de question : tout tient dans l'écran ---------- */
+.runv{position:fixed;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-width:1180px;margin:0 auto;
+  padding:calc(8px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left))}
+.rh{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--tx2);min-height:34px}
+.rh .rt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh .rq-n{color:var(--tx);font-weight:600;white-space:nowrap}
+.rh .rqt{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rpause{background:none;border:1px solid var(--line2);color:var(--tx2);border-radius:8px;padding:4px 9px;font-size:12px;cursor:pointer;white-space:nowrap}
+.runv .bar{margin:4px 0 8px;flex:none}
+.rbody{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.rq{flex:1;min-height:0;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:.9em 1em .5em;font-size:16px}
+.rq .stem{font-size:1.06em;margin:0 0 .8em;line-height:1.45}
+.rq .opt{font-size:.94em;padding:.6em .75em;margin-bottom:.5em;line-height:1.4}
+.opt.good{border-color:var(--green);background:var(--green-bg);cursor:default}
+.opt.bad{border-color:var(--red);background:var(--red-bg);cursor:default}
+.rside{flex:none;display:flex;flex-direction:column;gap:8px}
+.rans{display:flex;align-items:flex-end;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:6px 8px 8px}
+.rans .squares{flex:1;border:0;margin:0;padding:0;justify-content:space-around}
+.rans .sq{width:42px;height:42px;font-size:30px}
+.rans .sqw .lt{font-size:12px;margin-bottom:2px}
+.navb{min-height:42px;width:42px;padding:0;font-size:24px;flex:none}
+.ract{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ract .grow{flex:1}
+.ract .chips .chip{padding:6px 10px}
+.rgrid{display:none}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--card);border:1px solid var(--line2);border-radius:18px 18px 0 0;width:100%;max-width:780px;max-height:88%;display:flex;flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom)}
+.shh{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:12px 14px;border-bottom:1px solid var(--line)}
+.shh>div{flex:1}
+.shx{background:none;border:0;color:var(--tx2);font-size:20px;cursor:pointer;padding:4px 8px}
+.shb{overflow-y:auto;padding:12px 14px;flex:1;min-height:0}
+.shf{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.shf .grow{flex:1}
+@media (max-width:420px){.rans .sq{width:38px;height:38px;font-size:27px}.navb{width:36px;min-height:38px}.nomob{display:none}.rh{gap:7px}}
+/* PC / tablette en paysage : deux colonnes */
+@media (min-width:900px){
+  .rbody{flex-direction:row;gap:14px}
+  .rside{width:350px;overflow-y:auto}
+  .rgrid{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+  .rgrid .qgrid{gap:4px}
+  .nowide{display:none}
+  .sheet{align-items:center}
+  .sh{border-radius:18px;max-height:90%}
+}
 @media (max-width:420px){.sq{width:46px;height:46px}.stem{font-size:16px}}
 @media print{body{background:#fff;color:#000}}

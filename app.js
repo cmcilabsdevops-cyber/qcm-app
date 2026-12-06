@@ -248,7 +248,7 @@ function viewExamList() {
 /* ---------- séance (examen, sprint, révision) ---------- */
 function newRun(mode, title, qids, ep) {
   if (getKV('run') && !confirm('Une séance est déjà en cours. La remplacer ?')) return;
-  const run = { sess: uid(), mode, title, ep: ep || null, qids, cur: 0, ans: {}, flags: {}, times: {}, conf: {}, checked: {},
+  const run = { sess: uid(), mode, title, ep: ep || null, qids, cur: 0, ans: {}, flags: {}, times: {}, checked: {},
     elapsed: 0, limit: qids.length * SEC_PER_Q, started: new Date().toISOString() };
   setKV('run', run, true); go('run');
 }
@@ -258,7 +258,7 @@ function startSprint() { newRun('sprint', 'Sprint 20 questions', shuffle(S.bank.
 let tick = null, RUN = null, lastPush = 0;
 function stopTick() { if (tick) { clearInterval(tick); tick = null; } if (RUN) { setKV('run', RUN, true); RUN = null; } }
 function viewRun() {
-  RUN = getKV('run');
+  RUN = getKV('run'); SHEET = null;
   if (!RUN) return go('home');
   drawRun();
   if (!tick) tick = setInterval(onTick, 1000);
@@ -289,61 +289,95 @@ function squaresHTML(q, choice, reveal, small) {
     return `<div class="sqw"><div class="lt">${L}</div><div class="${cls}" ${reveal ? '' : `onclick="pick('${L}')"`} role="button" aria-label="Réponse ${L}">${choice === L ? '✕' : ''}</div></div>`;
   }).join('')}</div>`;
 }
+let SHEET = null; // panneau ouvert sur l'écran de question : 'corr' | 'grid' | null
 function drawRun() {
   const R = RUN, qid = R.qids[R.cur], q = QI[qid], N = R.qids.length, ch = R.ans[qid] || null;
   const rev = R.mode === 'rev', checked = rev && R.checked[qid];
-  const answered = Object.keys(R.ans).length;
-  let body = `<div class="top"><span>${esc(R.title)} · Question ${R.cur + 1} / ${N}</span>
+  const answered = Object.keys(R.ans).length, last = R.cur >= N - 1;
+  const optCls = L => 'opt' + (checked ? (L === q.k ? ' good' : L === ch ? ' bad' : '') : ch === L ? ' sel' : '');
+  const gridHTML = `<div class="row between"><b class="small">Grille · ${answered} / ${N}</b><span class="tiny muted">bleu = répondue · orange = à revoir</span></div>
+    <div class="qgrid">${R.qids.map((id, i) => `<div class="${R.ans[id] ? 'a' : ''}${R.flags[id] ? ' f' : ''}${i === R.cur ? ' c' : ''}" onclick="jumpQ(${i})">${i + 1}</div>`).join('')}</div>
+    <button class="btn danger full sm" style="margin-top:10px" onclick="confirmFinish()">Terminer et remettre la copie</button>`;
+  let acts;
+  if (rev && !checked) {
+    acts = `<button class="btn pri sm grow" onclick="checkRev()">${ch ? 'Valider' : 'Valider sans réponse'}</button>`;
+  } else if (rev) {
+    const pts = ch == null ? 0 : ch === q.k ? 1 : -1;
+    acts = `<span class="${pts > 0 ? 'ok' : pts < 0 ? 'ko' : 'muted'} small" style="font-weight:600">${pts > 0 ? '+1 point' : pts < 0 ? '−1 point' : '0 point'}</span>
+      <button class="btn sm grow" onclick="openSheet('corr')">Voir la correction</button>
+      ${last ? `<button class="btn pri sm" onclick="finishRun()">Terminer</button>` : ''}`;
+  } else {
+    acts = `<button class="btn sm grow ${R.flags[qid] ? 'pri' : ''}" onclick="toggleFlag()">⚑ À revoir</button>
+      <button class="btn sm grow nowide" onclick="openSheet('grid')">Grille ${answered}/${N}</button>`;
+  }
+  let body = `<div class="runv${rev ? ' rev' : ''}">
+  <div class="rh"><button class="rpause" onclick="pauseRun()" title="Pause : le chronomètre s'arrête">‖ Pause</button>
+    <span class="rt">${esc(R.title)}${rev || R.mode === 'sprint' ? ' · T' + q.off : ''}</span>
+    <span class="rq-n">Q ${R.cur + 1}/${N}</span>
+    <span class="rqt"><span id="qt"></span><span class="nomob"> / ${SEC_PER_Q} s</span></span>
     <span>⏱ <span id="tm" class="timer"></span></span></div>
   <div class="bar"><div style="width:${(R.cur + 1) / N * 100}%"></div></div>
-  <div class="top"><span>${rev || R.mode === 'sprint' ? 'T' + q.off + ' · ' : ''}${answered} répondue(s)</span><span>Cette question : <span id="qt"></span> (repère ${SEC_PER_Q} s)</span></div>
-  <div class="card">
-    <p class="stem">${esc(q.st)}</p>
-    ${LETTERS.map(L => `<div class="opt${ch === L ? ' sel' : ''}" ${checked ? '' : `onclick="pick('${L}')"`}><b>${L}</b><span>${esc(optText(q, L))}</span></div>`).join('')}
-    ${squaresHTML(q, ch, checked)}`;
-  if (rev && !checked) {
-    body += `<p class="small muted" style="margin:14px 0 6px">Votre confiance (facultatif)</p><div class="chips">${['sûr', 'hésitant', 'au hasard'].map(c =>
-      `<span class="chip${R.conf[qid] === c ? ' on' : ''}" onclick="setConf('${c}')">${c}</span>`).join('')}</div>
-      <div class="row" style="margin-top:14px"><button class="btn pri" style="flex:1" onclick="checkRev()">${ch ? 'Valider' : 'Valider sans répondre (0 point)'}</button></div>`;
-  }
-  body += `</div>`;
-  if (checked) {
+  <div class="rbody">
+    <div class="rq" id="rq"><p class="stem">${esc(q.st)}</p>
+      ${LETTERS.map(L => `<div class="${optCls(L)}" ${checked ? '' : `onclick="pick('${L}')"`}><b>${L}</b><span>${esc(optText(q, L))}</span></div>`).join('')}</div>
+    <div class="rside">
+      <div class="rans"><button class="btn navb" onclick="moveQ(-1)" ${R.cur ? '' : 'disabled'} aria-label="Question précédente">‹</button>
+        ${squaresHTML(q, ch, checked)}
+        <button class="btn navb ${checked && !last ? 'pri' : ''}" onclick="moveQ(1)" ${last ? 'disabled' : ''} aria-label="Question suivante">›</button></div>
+      <div class="ract">${acts}</div>
+      ${rev ? '' : `<div class="rgrid">${gridHTML}</div>`}
+    </div>
+  </div></div>`;
+  if (SHEET === 'corr' && checked) {
     const pts = ch == null ? 0 : ch === q.k ? 1 : -1;
-    body += `<div class="card"><div class="row between"><h3 style="margin:0">Correction</h3>
-      <span class="${pts > 0 ? 'ok' : pts < 0 ? 'ko' : 'muted'}" style="font-weight:600">${pts > 0 ? '+1 point' : pts < 0 ? '−1 point' : '0 point (sans réponse)'}</span></div>
-      <p class="tiny muted">Temps de réponse : ${fmt(R.times[qid] || 0)}</p>${correctionHTML(q, ch)}</div>`;
+    body += `<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="sh">
+      <div class="shh"><div><h3 style="margin:0">Correction · Q ${R.cur + 1}</h3><span class="tiny muted">Temps de réponse : ${fmt(R.times[qid] || 0)}</span></div>
+        <span class="${pts > 0 ? 'ok' : pts < 0 ? 'ko' : 'muted'}" style="font-weight:600">${pts > 0 ? '+1 point' : pts < 0 ? '−1 point' : '0 point (sans réponse)'}</span>
+        <button class="shx" onclick="closeSheet()" aria-label="Fermer">✕</button></div>
+      <div class="shb">${correctionHTML(q, ch)}</div>
+      <div class="shf"><button class="btn sm" onclick="closeSheet()">Fermer</button>
+        ${last ? `<button class="btn pri sm grow" onclick="finishRun()">Terminer la séance</button>` : `<button class="btn pri sm grow" onclick="moveQ(1)">Question suivante ›</button>`}</div>
+    </div></div>`;
+  } else if (SHEET === 'grid' && !rev) {
+    body += `<div class="sheet" onclick="if(event.target===this)closeSheet()"><div class="sh">
+      <div class="shh"><h3 style="margin:0">Navigation</h3><button class="shx" onclick="closeSheet()" aria-label="Fermer">✕</button></div>
+      <div class="shb">${gridHTML}</div></div></div>`;
   }
-  if (rev) {
-    body += `<div class="nav"><button class="btn" onclick="moveQ(-1)" ${R.cur ? '' : 'disabled'}>‹ Préc.</button>
-      ${R.cur < N - 1 ? `<button class="btn ${checked ? 'pri' : ''}" onclick="moveQ(1)">Suivante ›</button>` : `<button class="btn pri" onclick="finishRun()">Terminer</button>`}</div>`;
-  } else {
-    body += `<div class="nav"><button class="btn" onclick="moveQ(-1)" ${R.cur ? '' : 'disabled'}>‹ Préc.</button>
-      <button class="btn ${R.flags[qid] ? 'pri' : ''}" onclick="toggleFlag()">⚑ À revoir</button>
-      <button class="btn" onclick="moveQ(1)" ${R.cur < N - 1 ? '' : 'disabled'}>Suiv. ›</button></div>
-      <div class="card" style="margin-top:14px"><div class="row between"><h3 style="margin:0">Grille</h3>
-      <span class="tiny muted">bleu = répondue · cadre orange = à revoir</span></div>
-      <div class="qgrid">${R.qids.map((id, i) => `<div class="${R.ans[id] ? 'a' : ''}${R.flags[id] ? ' f' : ''}${i === R.cur ? ' c' : ''}" onclick="jumpQ(${i})">${i + 1}</div>`).join('')}</div>
-      <button class="btn danger full" style="margin-top:14px" onclick="confirmFinish()">Terminer et remettre la copie</button></div>`;
-  }
-  body += `<p style="margin-top:12px"><button class="back" onclick="pauseRun()">‹ Pause (le chronomètre s'arrête)</button></p>`;
-  app(body); paintTimer();
+  app(body); paintTimer(); fitRun();
 }
+function openSheet(k) { SHEET = k; drawRun(); }
+function closeSheet() { SHEET = null; drawRun(); }
+/* Ajuste la taille du texte pour que la question et ses options tiennent dans l'écran */
+function fitRun() {
+  const el = $('#rq'); if (!el) return;
+  let f = innerWidth < 600 ? 16 : 17;
+  el.style.fontSize = f + 'px';
+  while (el.scrollHeight > el.clientHeight + 1 && f > 12.5) { f -= 0.5; el.style.fontSize = f + 'px'; }
+}
+window.addEventListener('resize', () => { if (RUN && route().name === 'run') fitRun(); });
+document.addEventListener('keydown', e => {
+  if (!RUN || route().name !== 'run' || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toUpperCase();
+  if (SHEET && k === 'ESCAPE') closeSheet();
+  else if (!SHEET && LETTERS.includes(k)) pick(k);
+  else if (k === 'ARROWRIGHT') moveQ(1);
+  else if (k === 'ARROWLEFT') moveQ(-1);
+});
 function pick(L) {
   const qid = RUN.qids[RUN.cur];
   if (RUN.mode === 'rev' && RUN.checked[qid]) return;
   if (RUN.ans[qid] === L) delete RUN.ans[qid]; else RUN.ans[qid] = L;
   setKV('run', RUN); drawRun();
 }
-function setConf(c) { const q = RUN.qids[RUN.cur]; RUN.conf[q] = RUN.conf[q] === c ? null : c; setKV('run', RUN); drawRun(); }
-function moveQ(d) { RUN.cur = Math.max(0, Math.min(RUN.qids.length - 1, RUN.cur + d)); setKV('run', RUN); drawRun(); window.scrollTo(0, 0); }
-function jumpQ(i) { RUN.cur = i; setKV('run', RUN); drawRun(); window.scrollTo(0, 0); }
+function moveQ(d) { SHEET = null; RUN.cur = Math.max(0, Math.min(RUN.qids.length - 1, RUN.cur + d)); setKV('run', RUN); drawRun(); window.scrollTo(0, 0); }
+function jumpQ(i) { SHEET = null; RUN.cur = i; setKV('run', RUN); drawRun(); window.scrollTo(0, 0); }
 function toggleFlag() { const q = RUN.qids[RUN.cur]; if (RUN.flags[q]) delete RUN.flags[q]; else RUN.flags[q] = 1; setKV('run', RUN); drawRun(); }
-function pauseRun() { setKV('run', RUN, true); go('home'); }
+function pauseRun() { SHEET = null; setKV('run', RUN, true); go('home'); }
 function checkRev() {
   const qid = RUN.qids[RUN.cur], q = QI[qid], c = RUN.ans[qid] || null;
   RUN.checked[qid] = 1;
-  addEvent('answer', { q: qid, c, ok: c === q.k, mode: 'rev', sess: RUN.sess, t: RUN.times[qid] || 0, conf: RUN.conf[qid] || null });
-  setKV('run', RUN, true); drawRun();
+  addEvent('answer', { q: qid, c, ok: c === q.k, mode: 'rev', sess: RUN.sess, t: RUN.times[qid] || 0 });
+  SHEET = 'corr'; setKV('run', RUN, true); drawRun();
 }
 function confirmFinish() {
   const N = RUN.qids.length, a = Object.keys(RUN.ans).length, f = Object.keys(RUN.flags).length;
@@ -356,7 +390,7 @@ function finishRun(auto) {
   R.qids.forEach(id => {
     const q = QI[id], c = R.ans[id] || null;
     if (R.mode === 'rev') { if (!R.checked[id]) return; }
-    else addEvent('answer', { q: id, c, ok: c === q.k, mode: R.mode, sess: R.sess, t: R.times[id] || 0, conf: null });
+    else addEvent('answer', { q: id, c, ok: c === q.k, mode: R.mode, sess: R.sess, t: R.times[id] || 0 });
     if (c == null) blank++; else if (c === q.k) good++; else bad++;
   });
   const n = R.mode === 'rev' ? Object.keys(R.checked).length : R.qids.length;
@@ -564,7 +598,6 @@ function viewDash() {
   const ss = S.events.filter(e => e.kind === 'session');
   const ex = ss.filter(e => e.payload.mode === 'exam');
   const A = answers();
-  const sure = A.filter(e => e.payload.conf === 'sûr' && e.payload.c), sureOk = sure.filter(e => e.payload.ok).length;
   const st = srsState(), boxes = [0, 0, 0, 0, 0, 0]; Object.values(st).forEach(s => boxes[s.box]++);
   // temps vs réussite
   const bins = [[0, 36, '≤ 36 s'], [36, 72, '37–72 s'], [72, 120, '73–120 s'], [120, 1e9, '> 120 s']].map(([a, b, l]) => {
@@ -577,7 +610,7 @@ function viewDash() {
     <div class="kpi"><div class="l">Examens passés</div><div class="v">${ex.length}</div></div>
     <div class="kpi"><div class="l">Meilleure note (examen)</div><div class="v">${ex.length ? Math.max(...ex.map(e => e.payload.score)) : '–'}</div></div>
     <div class="kpi"><div class="l">Examens finis dans les 2 h</div><div class="v">${ex.length ? inTime + ' / ' + ex.length : '–'}</div></div>
-    <div class="kpi"><div class="l">Fiabilité de « sûr »</div><div class="v ${sure.length >= 10 && sureOk / sure.length < .8 ? 'wn' : ''}">${sure.length ? Math.round(sureOk / sure.length * 100) + ' %' : '–'}</div><div class="tiny muted">objectif 80 % et plus</div></div>
+    <div class="kpi"><div class="l">Réussite globale (réponses données)</div><div class="v">${(n => n ? Math.round(A.filter(e => e.payload.c && e.payload.ok).length / n * 100) + ' %' : '–')(A.filter(e => e.payload.c).length)}</div><div class="tiny muted">${A.length} réponse(s) enregistrée(s)</div></div>
   </div>
   <div class="card"><h2>Évolution de la note nette (examens)</h2>
     ${lineChart(ex.map(e => ({ x: fmtDate(e.ts).slice(0, 5), y: e.payload.score })), { min: -20, max: 100, ticks: [0, 25, 50, 75, 100], ref: 50, refLabel: 'repère 50' })}</div>
